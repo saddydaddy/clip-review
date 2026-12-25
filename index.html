@@ -42,11 +42,11 @@ h1{font-size:17px;font-weight:600;margin:0;flex:1;overflow:hidden;text-overflow:
 #vol{width:90px;accent-color:var(--ink);height:44px}
 #comp{background:var(--panel);border-radius:10px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 #comp button:not(.red){background:var(--line)}
-#live{order:9;flex:1 1 100%;color:var(--dim)}
 #langl{display:flex;align-items:center;gap:8px;color:var(--dim)}
 select{font:inherit;color:var(--ink);background:var(--line);border:0;border-radius:8px;height:44px;padding:0 10px}
-#hint{flex:1 1 220px}
-#comp textarea{flex:1 1 100%;min-height:64px}
+#hint{flex:1 1 0;height:44px;line-height:22px;overflow-y:auto;display:flex;flex-direction:column;overflow-wrap:anywhere}#hint span{margin-block:auto}
+#rt{font-variant-numeric:tabular-nums}
+#comp textarea{flex:1 1 0;height:44px;line-height:20px;padding:2px 10px;resize:none}
 textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
 #level{width:80px;height:8px;background:var(--bg);border-radius:4px;overflow:hidden}#level i{display:block;height:100%;width:0;background:var(--red)}
 #side{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
@@ -66,7 +66,7 @@ li.done p,li.done .meta{opacity:.6}
 #msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#1d1b20;border-radius:10px;padding:10px 16px;display:flex;gap:12px;align-items:center;max-width:min(560px,92vw);z-index:5}
 #msg button{background:#1d1b20;color:var(--ink)}
 @media(max-width:860px){html,body,#app{height:auto}#app{display:block}#wrap{flex:none}#side{border:0}#list{overflow:visible}}
-@media(max-width:600px){#shots i{font-size:0}#voll{display:none}}
+@media(max-width:600px){#comp{min-height:176px;align-content:flex-start}#comp #hint,#comp textarea{flex-basis:100%}#shots i{font-size:0}#voll{display:none}}
 #start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;background:#000;cursor:default;overflow:auto}
 #start p{margin:0;max-width:44ch;color:var(--dim)}#start strong{font-size:22px;color:var(--ink)}
 #recent{display:flex;flex-direction:column;gap:6px;width:min(460px,100%)}#recent div{display:flex;gap:6px}#recent div button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -79,10 +79,9 @@ li.done p,li.done .meta{opacity:.6}
  <div id="time"><span id="tc">00:00.000</span><span id="shot"></span></div>
  <div id="line" role="slider" tabindex="0" aria-label="Position in video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="shots"><i></i></div><div id="marks"></div><div id="head"></div></div>
  <div id="ctl"><button id="play">Play</button><button id="back" aria-label="Previous frame">Frame −</button><button id="fwd" aria-label="Next frame">Frame +</button><button id="rate">Speed 1×</button><label id="voll">Volume<input id="vol" type="range" min="0" max="1" step=".05" value="1"></label><button id="full" class="plain">Full screen</button></div>
- <div id="comp"><span id="hint"></span><div id="level" hidden><i></i></div>
-  <div id="live" aria-live="polite" hidden></div><label id="langl">Transcript<select id="lang"><option value="ru-RU">Russian</option><option value="en-US">English</option><option value="">Off</option></select></label>
-  <button id="rec" class="red">Record voice</button><button id="write">Write</button><button id="cancel" hidden>Cancel</button>
-  <textarea id="text" hidden aria-label="Comment text" placeholder="What should change here"></textarea></div>
+ <div id="comp"><div id="hint"><span></span></div><textarea id="text" hidden aria-label="Comment text" placeholder="What should change here"></textarea><span id="rt" hidden></span><div id="level" hidden><i></i></div>
+  <label id="langl">Transcript<select id="lang"><option value="ru-RU">Russian</option><option value="en-US">English</option><option value="">Off</option></select></label>
+  <button id="rec" class="red">Record voice</button><button id="write">Write</button><button id="cancel" hidden>Cancel</button></div>
 </main>
 <aside id="side"><header><h2 id="count">Comments</h2><button id="export" class="red">Export for Claude</button></header>
 <p id="empty">Open a video, pause it, drag a box around part of the frame and record a voice note. Your comments appear here.</p><ul id="list"></ul></aside>
@@ -132,7 +131,7 @@ async function openFile(f){
   try{items=await ofVideo(id)}catch{say('This browser blocks saved data. Export before you close the page.')}
   render();
 }
-v.onloadedmetadata=async()=>{const id=film.id;fit();const fps=await measure();if(film?.id!==id)return;film.fps=fps;keepFile();$('start').hidden=true;fit();seek(0);paint();render()};
+v.onloadedmetadata=async()=>{const id=film.id;fit();const fps=await measure();if(film?.id!==id)return;film.fps=fps;keepFile();$('start').hidden=true;fit();seek(0);comp();paint();render()};
 v.onerror=()=>{if(!film)return;film=null;items=[];render();home('This video didn’t open','The browser can’t read this format. MP4 (H.264) works best.')};
 // Frame rate from the shortest gap between shown frames during a short muted run.
 async function measure(){
@@ -214,13 +213,16 @@ $('stage').onpointercancel=()=>{drag=null};
 
 /* composer */
 function clear(){draft=null;writing=false;$('text').value='';comp();boxKey='';paint()}
+// One slot for hints and the live transcript, always the same height; long text stays on its last lines.
+function hint(t){const h=$('hint'),s=h.firstChild;if(s.textContent!==t){s.textContent=t;h.scrollTop=h.scrollHeight}}
 function comp(){
   const r=!!rec;
-  $('hint').textContent=saving?'Saving comment':r?'Recording '+sec((performance.now()-rec.at)/1000):draft?.rect?'Area selected. Say what to change.':writing?'Comment on the whole frame':'Drag a box on the frame, or comment on the whole frame.';
+  const w=rec?.words,heardNow=w?(w.done+' '+w.part).trim():'';
+  hint(saving?'Saving comment':r?heardNow||(w&&!w.off?'Listening. Your words appear here.':'Recording your voice.'):draft?.rect?'Area selected. Say what to change.':writing?'Comment on the whole frame':'Drag a box on the frame, or comment on the whole frame.');
+  $('hint').hidden=writing;$('rt').hidden=!r;
   $('rec').textContent=r?'Done':'Record voice';$('rec').hidden=writing;$('rec').disabled=saving||!film;
   $('write').hidden=r;$('write').disabled=saving||!film;$('write').textContent=writing?'Save':'Write';$('write').className=writing?'red':'';
   $('text').hidden=!writing;$('cancel').hidden=!(r||draft||writing)||saving;$('level').hidden=!r;$('langl').hidden=!SR||r||writing;
-  const w=rec?.words;$('live').textContent=w?(w.done+' '+w.part).trim():'';$('live').hidden=!$('live').textContent;
 }
 /* transcript: Chrome's own speech recognition runs beside the recording */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -236,7 +238,7 @@ function listen(r){
     q.onerror=e=>{
       // Some setups won't open the microphone twice: hand over the recording's own track once.
       if(e.error==='audio-capture'&&!w.track){w.track=r.stream.getAudioTracks()[0];return}
-      if(['not-allowed','service-not-allowed','network','language-not-supported','audio-capture'].includes(e.error)){w.off=true;say('No transcript this time ('+e.error+'). Your voice is still being recorded.')}};
+      if(['not-allowed','service-not-allowed','network','language-not-supported','audio-capture'].includes(e.error)){w.off=true;if(rec===r)comp();say('No transcript this time ('+e.error+'). Your voice is still being recorded.')}};
     w.ended=new Promise(z=>q.onend=()=>{add(w.part);w.part='';z();
       // Chrome ends recognition after a pause: carry on while the recording runs.
       quick=performance.now()-at<1000?quick+1:0;if(!w.off&&rec===r&&quick<4)go()});
@@ -272,7 +274,7 @@ async function startRec(){
 }
 function meter(){
   if(!rec)return;const s=(performance.now()-rec.at)/1000;
-  $('hint').textContent='Recording '+sec(s);
+  $('rt').textContent=sec(s);
   if(rec.an){rec.an.getByteTimeDomainData(rec.buf);$('level').firstChild.style.width=Math.min(100,Math.max(...rec.buf.map(x=>Math.abs(x-128)))*1.6)+'%'}
   if(s>=MAXSEC)return finish(true);
   setTimeout(meter,90);
@@ -316,7 +318,7 @@ async function save({text,auto,blob,dur}){
     saving=true;comp();
     try{await put('comments',c);retry=null;saving=false;items.push(c);sel=id;clear();render()}
     catch(e){
-      retry=run;saving=false;$('hint').textContent=e?.name==='QuotaExceededError'?'The browser is out of space. Remove old videos from the start screen in another tab.':'Not saved. Your recording is safe, keep this page open.';
+      retry=run;saving=false;hint(e?.name==='QuotaExceededError'?'The browser is out of space. Remove old videos from the start screen in another tab.':'Not saved. Your recording is safe, keep this page open.');$('hint').hidden=false;
       $('rec').textContent='Save again';$('rec').hidden=false;$('rec').disabled=false;$('write').hidden=true;$('text').hidden=true;$('cancel').hidden=false;
       $('rec').onclick=()=>{reset();run()};$('cancel').onclick=()=>{reset();clear()};
     }
