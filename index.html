@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8">
-<title>Комментарии к видео</title>
+<html lang="en"><head><meta charset="utf-8">
+<title>Clip Review</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root,:root[data-theme]{color-scheme:dark;--bg:#1d1b20;--panel:#28252c;--line:#403b46;--ink:#f3eff2;--dim:#b3abb6;--red:#ff5a52;--redbg:#c9302a;--ok:#8fd0a4}
@@ -69,20 +69,20 @@ li.done p,li.done .meta{opacity:.6}
 </style></head><body>
 <div id="app">
 <main id="left">
- <div id="top"><h1 id="name">Комментарии к видео</h1><button id="open">Открыть видео</button><input id="file" type="file" accept="video/*" hidden></div>
+ <div id="top"><h1 id="name">Clip Review</h1><button id="open">Open video</button><input id="file" type="file" accept="video/*" hidden></div>
  <div id="wrap"><div id="stage"><video id="v" playsinline></video><div id="boxes"></div>
-  <div id="start"><strong id="stitle">Перетащи сюда видео</strong><p id="stext">Видео никуда не загружается: оно и комментарии остаются в этом браузере.</p><button id="pick" class="red">Выбрать файл</button><div id="recent"></div></div></div></div>
+  <div id="start"><strong id="stitle">Drop a video here</strong><p id="stext">Nothing is uploaded. The video and your comments stay in this browser.</p><button id="pick" class="red">Choose file</button><div id="recent"></div></div></div></div>
  <div id="time"><span id="tc">00:00.000</span><span id="shot"></span></div>
- <div id="line" role="slider" tabindex="0" aria-label="Позиция в видео" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="shots"><i></i></div><div id="marks"></div><div id="head"></div></div>
- <div id="ctl"><button id="play">Смотреть</button><button id="back" aria-label="Кадр назад">Кадр −</button><button id="fwd" aria-label="Кадр вперёд">Кадр +</button><button id="rate" aria-label="Скорость">1×</button><input id="vol" type="range" min="0" max="1" step=".05" value="1" aria-label="Громкость"><button id="full" class="plain">На весь экран</button></div>
+ <div id="line" role="slider" tabindex="0" aria-label="Position in video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="shots"><i></i></div><div id="marks"></div><div id="head"></div></div>
+ <div id="ctl"><button id="play">Play</button><button id="back" aria-label="Previous frame">Frame −</button><button id="fwd" aria-label="Next frame">Frame +</button><button id="rate" aria-label="Speed">1×</button><input id="vol" type="range" min="0" max="1" step=".05" value="1" aria-label="Volume"><button id="full" class="plain">Full screen</button></div>
  <div id="comp"><span id="hint"></span><div id="level" hidden><i></i></div>
-  <button id="rec" class="red">Записать голос</button><button id="write">Написать</button><button id="cancel" hidden>Отмена</button>
-  <textarea id="text" hidden aria-label="Текст комментария" placeholder="Что здесь поправить"></textarea></div>
+  <button id="rec" class="red">Record voice</button><button id="write">Write</button><button id="cancel" hidden>Cancel</button>
+  <textarea id="text" hidden aria-label="Comment text" placeholder="What should change here"></textarea></div>
 </main>
-<aside id="side"><header><h2 id="count">Комментарии</h2><button id="export" class="red">Экспорт для Claude</button></header>
-<p id="empty">Открой видео, поставь на паузу, обведи мышкой кусочек кадра и запиши про него голос. Комментарий появится здесь.</p><ul id="list"></ul></aside>
+<aside id="side"><header><h2 id="count">Comments</h2><button id="export" class="red">Export for Claude</button></header>
+<p id="empty">Open a video, pause it, drag a box around part of the frame and record a voice note. Your comments appear here.</p><ul id="list"></ul></aside>
 </div>
-<div id="msg" role="status" hidden><span id="msgt"></span><button id="msgb" hidden>Вернуть</button></div>
+<div id="msg" role="status" hidden><span id="msgt"></span><button id="msgb" hidden>Undo</button></div>
 <script>
 {
 const $=i=>document.getElementById(i),v=$('v');
@@ -95,7 +95,7 @@ const btn=(x,c,f)=>{const b=el('button',c,x);b.onclick=f;return b};
 const p2=(n,l=2)=>String(n).padStart(l,'0');
 const fmt=t=>{const ms=Math.round(t*1000);return p2(Math.floor(ms/60000))+':'+p2(Math.floor(ms/1000)%60)+'.'+p2(ms%1000,3)};
 const sec=s=>Math.floor(s/60)+':'+p2(Math.floor(s%60));
-const mb=n=>Math.max(1,Math.round(n/1048576))+' МБ';
+const mb=n=>Math.max(1,Math.round(n/1048576))+' MB';
 // Time of the frame on screen, snapped to the film's frame grid.
 const now=()=>film?.fps?Math.min(Math.floor(v.currentTime*film.fps+.01),Math.max(0,Math.round((v.duration||0)*film.fps)-1))/film.fps:v.currentTime;
 const seek=t=>{v.currentTime=Math.max(0,Math.min(film?.fps?t+.5/film.fps:t,(v.duration||0)-.001))};
@@ -118,17 +118,17 @@ async function keepFile(){
   navigator.storage?.persist?.().catch(()=>{});
 }
 async function openFile(f){
-  if(rec||saving||exporting)return say('Сначала закончи начатое.');
+  if(rec||saving||exporting)return say('Finish the current comment first.');
   if(!f)return;
   if(editing)editing=null;stopVoice();clear();sel=null;hidden.clear();
   const id=f.name+':'+f.size;film={id,name:f.name,size:f.size,fps:0};items=[];
-  $('name').textContent=f.name;$('recent').hidden=$('pick').hidden=true;$('start').hidden=false;$('stitle').textContent='Открываю видео';$('stext').textContent='';file=f;
+  $('name').textContent=f.name;$('recent').hidden=$('pick').hidden=true;$('start').hidden=false;$('stitle').textContent='Opening video';$('stext').textContent='';file=f;
   if(url)URL.revokeObjectURL(url);v.src=url=URL.createObjectURL(f);
-  try{items=await ofVideo(id)}catch{say('Браузер не даёт сохранять данные. Сделай экспорт до закрытия страницы.')}
+  try{items=await ofVideo(id)}catch{say('This browser blocks saved data. Export before you close the page.')}
   render();
 }
 v.onloadedmetadata=async()=>{const id=film.id;fit();const fps=await measure();if(film?.id!==id)return;film.fps=fps;keepFile();$('start').hidden=true;fit();seek(0);paint();render()};
-v.onerror=()=>{if(!film)return;film=null;items=[];render();home('Это видео не открылось','Браузер не читает такой формат. Лучше всего подходит MP4 (H.264).')};
+v.onerror=()=>{if(!film)return;film=null;items=[];render();home('This video didn’t open','The browser can’t read this format. MP4 (H.264) works best.')};
 // Frame rate from the shortest gap between shown frames during a short muted run.
 async function measure(){
   if(!v.requestVideoFrameCallback)return 0;
@@ -146,8 +146,8 @@ async function home(t,p){
   let vs=[];try{vs=(await all('videos')).sort((a,b)=>b.opened-a.opened)}catch{}
   const cs=await all('comments').catch(()=>[]);
   $('recent').replaceChildren(...vs.slice(0,8).map(x=>{const n=cs.filter(c=>c.video===x.id).length,d=el('div');
-    const b=btn(x.name+(n?', комментариев: '+n:''),'',()=>x.blob?openFile(new File([x.blob],x.name,{type:x.blob.type})):(say('Этот файл большой, выбери его на компьютере ещё раз. Комментарии на месте.'),$('file').click()));
-    const k=btn('Убрать','plain',async()=>{if(n&&k.textContent!=='Точно?'){k.textContent='Точно?';say('Вместе с видео удалятся и комментарии: '+n+'.');return}
+    const b=btn(x.name+(n?', comments: '+n:''),'',()=>x.blob?openFile(new File([x.blob],x.name,{type:x.blob.type})):(say('This file is too large to keep here. Choose it again; your comments are saved.'),$('file').click()));
+    const k=btn('Remove','plain',async()=>{if(n&&k.textContent!=='Sure?'){k.textContent='Sure?';say('This also deletes its comments: '+n+'.');return}
       for(const c of cs.filter(c=>c.video===x.id))await del('comments',c.id);await del('videos',x.id);home()});
     d.append(b,k);return d}));
 }
@@ -160,8 +160,8 @@ function fit(){
 }
 const fitRO=new ResizeObserver(fit);fitRO.observe($('wrap'));addEventListener('resize',fit);
 function toggle(){if(!film||exporting)return;if(v.paused){stopVoice();v.play().catch(()=>{})}else v.pause()}
-v.onplay=()=>{if(draft&&!rec&&!writing&&!saving)clear();sel=null;$('play').textContent='Пауза';mark();tick()};
-v.onpause=()=>{$('play').textContent='Смотреть';if($('start').hidden){seek(now());paint()}};
+v.onplay=()=>{if(draft&&!rec&&!writing&&!saving)clear();sel=null;$('play').textContent='Pause';mark();tick()};
+v.onpause=()=>{$('play').textContent='Play';if($('start').hidden){seek(now());paint()}};
 v.onseeked=v.ontimeupdate=()=>paint();
 function tick(){paint();if(!v.paused)requestAnimationFrame(tick)}
 const step=d=>{if(!film||exporting)return;v.pause();const t=now();drop();seek(Math.max(0,t+d/(film?.fps||25)))};
@@ -169,7 +169,7 @@ const drop=()=>{if(draft&&!rec&&!writing&&!saving)clear();sel=null;mark()};
 $('play').onclick=toggle;$('back').onclick=()=>step(-1);$('fwd').onclick=()=>step(1);
 $('rate').onclick=()=>{const r=[1,.5,.25,2];v.playbackRate=r[(r.indexOf(v.playbackRate)+1)%4];$('rate').textContent=v.playbackRate+'×'};
 $('vol').oninput=e=>v.volume=+e.target.value;
-$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('app').requestFullscreen?.().catch(()=>say('Здесь полный экран недоступен.'));
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('app').requestFullscreen?.().catch(()=>say('Full screen isn’t available here.'));
 
 /* timeline */
 let lineOn=false;
@@ -184,7 +184,7 @@ function boxEl(r,label,cls){const b=el('div','box '+(cls||''));Object.assign(b.s
 let boxKey='';
 function paint(){
   const t=now(),d=v.duration||1;$('tc').textContent=fmt(t);
-  $('shot').textContent=film?.fps?'Кадр '+Math.round(t*film.fps)+', '+(+film.fps.toFixed(3))+' к/с':'';
+  $('shot').textContent=film?.fps?'Frame '+Math.round(t*film.fps)+', '+(+film.fps.toFixed(3))+' fps':'';
   $('head').style.left=Math.min(100,t/d*100)+'%';$('line').setAttribute('aria-valuenow',Math.round(t/d*100));$('line').setAttribute('aria-valuetext',fmt(t));
   const vis=mine().filter(c=>c.rect&&(v.paused?Math.abs(c.t-t)<.021:t>=c.t&&t<c.t+.8));
   const live=draft&&Math.abs(draft.t-t)<.021&&draft.rect;
@@ -199,7 +199,7 @@ $('stage').onpointerdown=e=>{if(!film||!$('start').hidden||exporting||e.button)r
 $('stage').onpointermove=e=>{
   if(!drag)return;
   if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
-    if(rec||saving){drag=null;return say('Сначала закончи запись этого комментария.')}
+    if(rec||saving){drag=null;return say('Finish recording this comment first.')}
     drag.on=true;v.pause();stopVoice();sel=null;mark();draft={t:now(),rect:null}}
   const[x,y]=drag.a,[X,Y]=pt(e);draft.rect={x:Math.min(x,X),y:Math.min(y,Y),w:Math.abs(X-x),h:Math.abs(Y-y)};paint();
 };
@@ -211,9 +211,9 @@ $('stage').onpointercancel=()=>{drag=null};
 function clear(){draft=null;writing=false;$('text').value='';comp();boxKey='';paint()}
 function comp(){
   const r=!!rec;
-  $('hint').textContent=saving?'Сохраняю комментарий':r?'Идёт запись '+sec((performance.now()-rec.at)/1000):draft?.rect?'Кусочек обведён. Скажи, что с ним сделать.':writing?'Комментарий ко всему кадру':'Обведи кусочек кадра или запиши про весь кадр.';
-  $('rec').textContent=r?'Готово':'Записать голос';$('rec').hidden=writing;$('rec').disabled=saving||!film;
-  $('write').hidden=r;$('write').disabled=saving||!film;$('write').textContent=writing?'Сохранить':'Написать';$('write').className=writing?'red':'';
+  $('hint').textContent=saving?'Saving comment':r?'Recording '+sec((performance.now()-rec.at)/1000):draft?.rect?'Area selected. Say what to change.':writing?'Comment on the whole frame':'Drag a box on the frame, or comment on the whole frame.';
+  $('rec').textContent=r?'Done':'Record voice';$('rec').hidden=writing;$('rec').disabled=saving||!film;
+  $('write').hidden=r;$('write').disabled=saving||!film;$('write').textContent=writing?'Save':'Write';$('write').className=writing?'red':'';
   $('text').hidden=!writing;$('cancel').hidden=!(r||draft||writing)||saving;$('level').hidden=!r;
 }
 $('write').onclick=()=>{
@@ -231,7 +231,7 @@ async function startRec(){
   if(starting||saving||exporting||!film||!$('start').hidden)return;starting=true;stopVoice();v.pause();draft??={t:now(),rect:null};
   let stream;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
-  catch(e){starting=false;comp();return say(e.name==='NotFoundError'?'Микрофон не найден.':'Браузер не дал микрофон. Разреши его для этого сайта в адресной строке и попробуй ещё раз.')}
+  catch(e){starting=false;comp();return say(e.name==='NotFoundError'?'No microphone found.':'The browser blocked the microphone. Allow it for this site in the address bar and try again.')}
   const r={at:performance.now(),stream,chunks:[],mr:null};
     const mime=['audio/webm;codecs=opus','audio/mp4'].find(m=>MediaRecorder.isTypeSupported(m))||'';
     r.mr=new MediaRecorder(stream,{mimeType:mime,audioBitsPerSecond:32000});
@@ -242,7 +242,7 @@ async function startRec(){
 }
 function meter(){
   if(!rec)return;const s=(performance.now()-rec.at)/1000;
-  $('hint').textContent='Идёт запись '+sec(s);
+  $('hint').textContent='Recording '+sec(s);
   if(rec.an){rec.an.getByteTimeDomainData(rec.buf);$('level').firstChild.style.width=Math.min(100,Math.max(...rec.buf.map(x=>Math.abs(x-128)))*1.6)+'%'}
   if(s>=MAXSEC)return finish(true);
   setTimeout(meter,90);
@@ -253,7 +253,7 @@ async function finish(ok){
   r.stream?.getTracks().forEach(t=>t.stop());r.ctx?.close();
   if(!ok)return clear();
   comp();
-  if(!blob?.size){saving=false;comp();return say('Ничего не записалось. Попробуй ещё раз.')}
+  if(!blob?.size){saving=false;comp();return say('Nothing was recorded. Try again.')}
   save({text:'',blob,dur});
 }
 function stopVoice(){voice.pause();if(speaking){speaking=null;render()}}
@@ -264,7 +264,7 @@ async function hear(c){
   try{
     cache[c.id]??=URL.createObjectURL(c.audio);
     if(speaking!==c.id)return;voice.src=cache[c.id];await voice.play();
-  }catch{if(speaking===c.id){stopVoice();say('Не получилось включить запись. Попробуй ещё раз.')}}
+  }catch{if(speaking===c.id){stopVoice();say('Couldn’t play the recording. Try again.')}}
 }
 
 /* saving */
@@ -285,8 +285,8 @@ async function save({text,blob,dur}){
     saving=true;comp();
     try{await put('comments',c);retry=null;saving=false;items.push(c);sel=id;clear();render()}
     catch(e){
-      retry=run;saving=false;$('hint').textContent=e?.name==='QuotaExceededError'?'В браузере закончилось место. Убери старые видео со стартового экрана в другой вкладке.':'Не сохранилось. Запись цела, не закрывай страницу.';
-      $('rec').textContent='Сохранить ещё раз';$('rec').hidden=false;$('rec').disabled=false;$('write').hidden=true;$('text').hidden=true;$('cancel').hidden=false;
+      retry=run;saving=false;$('hint').textContent=e?.name==='QuotaExceededError'?'The browser is out of space. Remove old videos from the start screen in another tab.':'Not saved. Your recording is safe, keep this page open.';
+      $('rec').textContent='Save again';$('rec').hidden=false;$('rec').disabled=false;$('write').hidden=true;$('text').hidden=true;$('cancel').hidden=false;
       $('rec').onclick=()=>{reset();run()};$('cancel').onclick=()=>{reset();clear()};
     }
   };
@@ -294,31 +294,31 @@ async function save({text,blob,dur}){
   await run();
 }
 addEventListener('beforeunload',e=>{if(rec||saving||retry)e.preventDefault()});
-const change=(c,x)=>{Object.assign(c,x);render();put('comments',c).catch(()=>say('Изменение не сохранилось.'))};
+const change=(c,x)=>{Object.assign(c,x);render();put('comments',c).catch(()=>say('The change wasn’t saved.'))};
 function remove(c){
   hidden.add(c.id);if(speaking===c.id)stopVoice();render();boxKey='';paint();
-  const t=setTimeout(async()=>{try{await del('comments',c.id);items=items.filter(x=>x!==c)}catch{hidden.delete(c.id);render();say('Не удалилось.')}},6000);
-  say('Комментарий '+c.n+' удалён.',()=>{clearTimeout(t);hidden.delete(c.id);render();boxKey='';paint()});
+  const t=setTimeout(async()=>{try{await del('comments',c.id);items=items.filter(x=>x!==c)}catch{hidden.delete(c.id);render();say('Couldn’t delete it.')}},6000);
+  say('Comment '+c.n+' deleted.',()=>{clearTimeout(t);hidden.delete(c.id);render();boxKey='';paint()});
 }
 
 /* list */
 const mine=()=>items.filter(c=>!hidden.has(c.id)).sort((a,b)=>a.t-b.t||a.n-b.n);
-function select(c){if(rec||saving||retry)return say('Сначала закончи этот комментарий.');if(draft&&!writing)clear();v.pause();sel=c.id;seek(c.t);mark();$('list').querySelector('.on')?.scrollIntoView({block:'nearest'})}
+function select(c){if(rec||saving||retry)return say('Finish this comment first.');if(draft&&!writing)clear();v.pause();sel=c.id;seek(c.t);mark();$('list').querySelector('.on')?.scrollIntoView({block:'nearest'})}
 function mark(){for(const li of $('list').children)li.classList.toggle('on',li.dataset.id===sel)}
 function render(){
   const m=mine();
   $('marks').replaceChildren(...m.map(c=>{const k=el('span','mark'+(c.done?' done':''));k.style.left=c.t/(v.duration||1)*100+'%';return k}));
-  $('count').textContent=m.length?'Всего: '+m.length:'Комментарии';$('export').hidden=!m.length;$('empty').hidden=!!m.length;
+  $('count').textContent=m.length?'Comments: '+m.length:'Comments';$('export').hidden=!m.length;$('empty').hidden=!!m.length;
   if(editing)return;
   const foc=document.activeElement?.dataset?.k;
   $('list').replaceChildren(...m.map(c=>{
     const li=el('li',(c.id===sel?'on ':'')+(c.done?'done':''));li.dataset.id=c.id;
-    const im=el('img');im.alt='Кадр комментария '+c.n;if(/^data:image\/jpeg;base64,/.test(c.thumb))im.src=c.thumb;im.onclick=()=>select(c);
-    const b=el('div'),h=btn(c.n+'. '+fmt(c.t),'meta',()=>select(c));if(c.frame!=null)h.append(el('small','','Кадр '+c.frame));
-    b.append(h);const txt=el('p','',c.text||(c.audio?'':'Без текста'));if(c.text||!c.audio)b.append(txt);
+    const im=el('img');im.alt='Frame for comment '+c.n;if(/^data:image\/jpeg;base64,/.test(c.thumb))im.src=c.thumb;im.onclick=()=>select(c);
+    const b=el('div'),h=btn(c.n+'. '+fmt(c.t),'meta',()=>select(c));if(c.frame!=null)h.append(el('small','','Frame '+c.frame));
+    b.append(h);const txt=el('p','',c.text||(c.audio?'':'No text'));if(c.text||!c.audio)b.append(txt);
     const a=el('div','acts');
-    if(c.audio)a.append(btn(speaking===c.id?'Стоп':'Слушать '+sec(c.dur||0),'',()=>{if(speaking!==c.id&&!rec&&!saving)select(c);if(!rec)hear(c)}));
-    a.append(btn(c.done?'Вернуть':'Исправлено','',()=>change(c,{done:!c.done})),btn('Текст','plain',()=>edit(c,b,a)),btn('Удалить','plain',()=>remove(c)));
+    if(c.audio)a.append(btn(speaking===c.id?'Stop':'Listen '+sec(c.dur||0),'',()=>{if(speaking!==c.id&&!rec&&!saving)select(c);if(!rec)hear(c)}));
+    a.append(btn(c.done?'Reopen':'Mark fixed','',()=>change(c,{done:!c.done})),btn('Text','plain',()=>edit(c,b,a)),btn('Delete','plain',()=>remove(c)));
     [...a.children].forEach((x,i)=>x.dataset.k=c.id+i);
     li.append(im,b,a);return li}));
   if(foc)$('list').querySelector('[data-k="'+foc+'"]')?.focus();
@@ -326,7 +326,7 @@ function render(){
 function edit(c,b,a){
   if(editing)return;editing=c.id;const t=el('textarea');t.id='edit';t.value=c.text;b.querySelector('p')?.remove();b.append(t);t.focus();
   const end=ok=>{editing=null;if(ok&&t.value.trim()!==c.text)change(items.find(x=>x.id===c.id)||c,{text:t.value.trim()});else render()};
-  a.replaceChildren(btn('Сохранить','',()=>end(true)),btn('Отмена','plain',()=>end(false)));
+  a.replaceChildren(btn('Save','',()=>end(true)),btn('Cancel','plain',()=>end(false)));
 }
 /* export: a zip that Claude can read: comments.md, comments.json, frames with the box drawn, voice files */
 const CRC=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^n>>>1:n>>>1;return n});
@@ -346,24 +346,24 @@ async function shotOf(c){
   const b=await new Promise(z=>k.toBlob(z,'image/jpeg',.9));return new Uint8Array(await b.arrayBuffer());
 }
 $('export').onclick=async()=>{
-  if(rec||saving||retry||exporting)return say('Сначала закончи этот комментарий.');
+  if(rec||saving||retry||exporting)return say('Finish this comment first.');
   const m=mine();if(!m.length)return;exporting=true;stopVoice();v.pause();const back=now(),B=$('export');B.disabled=true;
   try{
     const files=[],enc=new TextEncoder,rows=[];
     for(const[i,c]of m.entries()){
-      B.textContent='Готовлю '+(i+1)+' из '+m.length;const nn=p2(c.n),frame='frames/'+nn+'.jpg';
+      B.textContent='Preparing '+(i+1)+' of '+m.length;const nn=p2(c.n),frame='frames/'+nn+'.jpg';
       files.push({name:frame,data:await shotOf(c)});let audio=null;
       if(c.audio){audio='audio/'+nn+(c.audio.type.includes('mp4')?'.m4a':'.webm');files.push({name:audio,data:new Uint8Array(await c.audio.arrayBuffer())})}
       rows.push({n:c.n,time:fmt(c.t),seconds:+c.t.toFixed(4),frame:c.frame,box:c.rect&&Object.fromEntries(Object.entries(c.rect).map(([k,x])=>[k,+x.toFixed(4)])),text:c.text,audio,audioSeconds:c.audio?c.dur:null,image:frame,done:c.done,created:c.created});
     }
     const info={format:'clip-review/1',video:film.name,videoBytes:film.size,durationSeconds:v.duration,fps:film.fps||null,width:v.videoWidth,height:v.videoHeight,exported:new Date().toISOString(),comments:rows};
-    const md=['# Комментарии к видео '+film.name,'','Для Claude: это правки к видео. Время дано от начала файла, box в долях кадра (x, y, ширина, высота). На картинках рамка уже нарисована. Голосовые комментарии лежат в audio, их нужно расшифровать: текст правки там. Те же данные в comments.json.','',
-      ...rows.flatMap(r=>['## '+r.n+'. '+r.time+(r.frame!=null?', кадр '+r.frame:''),'',...(r.text?['Текст: '+r.text]:[]),...(r.audio?['Голос: '+r.audio+' ('+r.audioSeconds+' с)']:[]),'Рамка: '+(r.box?[r.box.x,r.box.y,r.box.w,r.box.h].join(', '):'весь кадр'),'Кадр: '+r.image,...(r.done?['Отмечено как исправленное']:[]),''])].join('\n');
+    const md=['# Comments on '+film.name,'','For Claude: these are change requests for the video. Times count from the start of the file. Boxes are fractions of the frame (x, y, width, height) and are already drawn on the images. Voice notes are in audio and need transcribing: they hold the actual request, often in Russian. The same data is in comments.json.','',
+      ...rows.flatMap(r=>['## '+r.n+'. '+r.time+(r.frame!=null?', frame '+r.frame:''),'',...(r.text?['Text: '+r.text]:[]),...(r.audio?['Voice: '+r.audio+' ('+r.audioSeconds+' s)']:[]),'Box: '+(r.box?[r.box.x,r.box.y,r.box.w,r.box.h].join(', '):'whole frame'),'Image: '+r.image,...(r.done?['Marked as fixed']:[]),''])].join('\n');
     files.unshift({name:'comments.md',data:enc.encode(md)},{name:'comments.json',data:enc.encode(JSON.stringify(info,null,2))});
-    const u=URL.createObjectURL(zip(files)),a=el('a');a.href=u;a.download=film.name.replace(/\.[^.]+$/,'')+' - комментарии.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
-    say('Файл сохранён в загрузки. Перетащи его в чат с Claude.');
-  }catch(e){console.error(e);say('Экспорт не получился. Попробуй ещё раз.')}
-  exporting=false;B.disabled=false;B.textContent='Экспорт для Claude';seek(back);
+    const u=URL.createObjectURL(zip(files)),a=el('a');a.href=u;a.download=film.name.replace(/\.[^.]+$/,'')+' - comments.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+    say('Saved to Downloads. Drag the file into your chat with Claude.');
+  }catch(e){console.error(e);say('Export failed. Try again.')}
+  exporting=false;B.disabled=false;B.textContent='Export for Claude';seek(back);
 };
 
 /* keys: by position, so they work in the Russian layout */

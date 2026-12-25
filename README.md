@@ -1,20 +1,22 @@
 # Clip Review
 
-Плеер для правок к видео: открываешь любой клип, ставишь на паузу, обводишь кусочек кадра и записываешь голос или текст.
+Leave feedback on any video: pause it, draw a box on the frame, then record a voice note or type a comment.
 
-1. Открой страницу и перетащи в неё видео (лучше MP4, H.264).
-2. Пауза, рамка мышкой, «Записать голос», «Готово».
-3. «Экспорт для Claude» сохранит zip. Перетащи его в чат с Claude.
+Open https://saddydaddy.github.io/clip-review/
 
-Видео и комментарии никуда не загружаются: они хранятся в браузере на этом компьютере. Очистка данных сайта удалит и их, поэтому делай экспорт.
+1. Drop a video on the page (MP4 with H.264 works best).
+2. Pause, drag a box, press **Record voice**, then **Done**.
+3. **Export for Claude** saves a zip. Drag it into your chat with Claude.
 
-Клавиши: пробел — пауза, стрелки — кадр, Shift и стрелки — секунда, R — запись, F — весь экран, Esc — отмена.
+Nothing is uploaded. Videos and comments are kept in the browser on this computer, and clearing the site's data deletes them, so export when you finish.
 
-## Что в zip
+Keys: Space play or pause, arrows one frame, Shift + arrows one second, R record, F full screen, Esc cancel.
 
-- `comments.md`: список для чтения
-- `comments.json`: те же данные (`time`, `seconds`, `frame`, `box` в долях кадра, `text`, `audio`, `image`)
-- `frames/`: кадры с нарисованной рамкой
-- `audio/`: голосовые комментарии
+## What is in the zip
 
-Всё приложение лежит в одном файле `index.html`, сборка не нужна.
+- `comments.md`: the list to read
+- `comments.json`: the same data (`time`, `seconds`, `frame`, `box` as fractions of the frame, `text`, `audio`, `image`)
+- `frames/`: frames with the box drawn on them
+- `audio/`: voice notes
+
+The whole app is `index.html`. There is no build step.
