@@ -38,6 +38,7 @@ h1{font-size:17px;font-weight:600;margin:0;flex:1;overflow:hidden;text-overflow:
 .mark.done{background:var(--ok)}
 #ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #play{min-width:104px}
+#rate{min-width:126px}#voll{display:flex;align-items:center;gap:8px;padding-left:6px;color:var(--dim)}
 #vol{width:90px;accent-color:var(--ink);height:44px}
 #comp{background:var(--panel);border-radius:10px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 #comp button:not(.red){background:var(--line)}
@@ -62,7 +63,7 @@ li.done p,li.done .meta{opacity:.6}
 #msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#1d1b20;border-radius:10px;padding:10px 16px;display:flex;gap:12px;align-items:center;max-width:min(560px,92vw);z-index:5}
 #msg button{background:#1d1b20;color:var(--ink)}
 @media(max-width:860px){html,body,#app{height:auto}#app{display:block}#wrap{flex:none}#side{border:0}#list{overflow:visible}}
-@media(max-width:600px){#shots i{font-size:0}#vol{display:none}}
+@media(max-width:600px){#shots i{font-size:0}#voll{display:none}}
 #start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;background:#000;cursor:default;overflow:auto}
 #start p{margin:0;max-width:44ch;color:var(--dim)}#start strong{font-size:22px;color:var(--ink)}
 #recent{display:flex;flex-direction:column;gap:6px;width:min(460px,100%)}#recent div{display:flex;gap:6px}#recent div button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -74,7 +75,7 @@ li.done p,li.done .meta{opacity:.6}
   <div id="start"><strong id="stitle">Drop a video here</strong><p id="stext">Nothing is uploaded. The video and your comments stay in this browser.</p><button id="pick" class="red">Choose file</button><div id="recent"></div></div></div></div>
  <div id="time"><span id="tc">00:00.000</span><span id="shot"></span></div>
  <div id="line" role="slider" tabindex="0" aria-label="Position in video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="shots"><i></i></div><div id="marks"></div><div id="head"></div></div>
- <div id="ctl"><button id="play">Play</button><button id="back" aria-label="Previous frame">Frame −</button><button id="fwd" aria-label="Next frame">Frame +</button><button id="rate" aria-label="Speed">1×</button><input id="vol" type="range" min="0" max="1" step=".05" value="1" aria-label="Volume"><button id="full" class="plain">Full screen</button></div>
+ <div id="ctl"><button id="play">Play</button><button id="back" aria-label="Previous frame">Frame −</button><button id="fwd" aria-label="Next frame">Frame +</button><button id="rate">Speed 1×</button><label id="voll">Volume<input id="vol" type="range" min="0" max="1" step=".05" value="1"></label><button id="full" class="plain">Full screen</button></div>
  <div id="comp"><span id="hint"></span><div id="level" hidden><i></i></div>
   <button id="rec" class="red">Record voice</button><button id="write">Write</button><button id="cancel" hidden>Cancel</button>
   <textarea id="text" hidden aria-label="Comment text" placeholder="What should change here"></textarea></div>
@@ -167,7 +168,7 @@ function tick(){paint();if(!v.paused)requestAnimationFrame(tick)}
 const step=d=>{if(!film||exporting)return;v.pause();const t=now();drop();seek(Math.max(0,t+d/(film?.fps||25)))};
 const drop=()=>{if(draft&&!rec&&!writing&&!saving)clear();sel=null;mark()};
 $('play').onclick=toggle;$('back').onclick=()=>step(-1);$('fwd').onclick=()=>step(1);
-$('rate').onclick=()=>{const r=[1,.5,.25,2];v.playbackRate=r[(r.indexOf(v.playbackRate)+1)%4];$('rate').textContent=v.playbackRate+'×'};
+$('rate').onclick=()=>{const r=[1,.5,.25,2];v.playbackRate=r[(r.indexOf(v.playbackRate)+1)%4];$('rate').textContent='Speed '+v.playbackRate+'×'};
 $('vol').oninput=e=>v.volume=+e.target.value;
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('app').requestFullscreen?.().catch(()=>say('Full screen isn’t available here.'));
 
