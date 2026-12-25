@@ -42,6 +42,9 @@ h1{font-size:17px;font-weight:600;margin:0;flex:1;overflow:hidden;text-overflow:
 #vol{width:90px;accent-color:var(--ink);height:44px}
 #comp{background:var(--panel);border-radius:10px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 #comp button:not(.red){background:var(--line)}
+#live{order:9;flex:1 1 100%;color:var(--dim)}
+#langl{display:flex;align-items:center;gap:8px;color:var(--dim)}
+select{font:inherit;color:var(--ink);background:var(--line);border:0;border-radius:8px;height:44px;padding:0 10px}
 #hint{flex:1 1 220px}
 #comp textarea{flex:1 1 100%;min-height:64px}
 textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
@@ -72,11 +75,12 @@ li.done p,li.done .meta{opacity:.6}
 <main id="left">
  <div id="top"><h1 id="name">Clip Review</h1><button id="open">Open video</button><input id="file" type="file" accept="video/*" hidden></div>
  <div id="wrap"><div id="stage"><video id="v" playsinline></video><div id="boxes"></div>
-  <div id="start"><strong id="stitle">Drop a video here</strong><p id="stext">Nothing is uploaded. The video and your comments stay in this browser.</p><button id="pick" class="red">Choose file</button><div id="recent"></div></div></div></div>
+  <div id="start"><strong id="stitle">Drop a video here</strong><p id="stext">The video and your comments stay in this browser. If the transcript is on, Chrome sends your voice to Google to turn it into text.</p><button id="pick" class="red">Choose file</button><div id="recent"></div></div></div></div>
  <div id="time"><span id="tc">00:00.000</span><span id="shot"></span></div>
  <div id="line" role="slider" tabindex="0" aria-label="Position in video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="shots"><i></i></div><div id="marks"></div><div id="head"></div></div>
  <div id="ctl"><button id="play">Play</button><button id="back" aria-label="Previous frame">Frame −</button><button id="fwd" aria-label="Next frame">Frame +</button><button id="rate">Speed 1×</button><label id="voll">Volume<input id="vol" type="range" min="0" max="1" step=".05" value="1"></label><button id="full" class="plain">Full screen</button></div>
  <div id="comp"><span id="hint"></span><div id="level" hidden><i></i></div>
+  <div id="live" aria-live="polite" hidden></div><label id="langl">Transcript<select id="lang"><option value="ru-RU">Russian</option><option value="en-US">English</option><option value="">Off</option></select></label>
   <button id="rec" class="red">Record voice</button><button id="write">Write</button><button id="cancel" hidden>Cancel</button>
   <textarea id="text" hidden aria-label="Comment text" placeholder="What should change here"></textarea></div>
 </main>
@@ -215,8 +219,33 @@ function comp(){
   $('hint').textContent=saving?'Saving comment':r?'Recording '+sec((performance.now()-rec.at)/1000):draft?.rect?'Area selected. Say what to change.':writing?'Comment on the whole frame':'Drag a box on the frame, or comment on the whole frame.';
   $('rec').textContent=r?'Done':'Record voice';$('rec').hidden=writing;$('rec').disabled=saving||!film;
   $('write').hidden=r;$('write').disabled=saving||!film;$('write').textContent=writing?'Save':'Write';$('write').className=writing?'red':'';
-  $('text').hidden=!writing;$('cancel').hidden=!(r||draft||writing)||saving;$('level').hidden=!r;
+  $('text').hidden=!writing;$('cancel').hidden=!(r||draft||writing)||saving;$('level').hidden=!r;$('langl').hidden=!SR||r||writing;
+  const w=rec?.words;$('live').textContent=w?(w.done+' '+w.part).trim():'';$('live').hidden=!$('live').textContent;
 }
+/* transcript: Chrome's own speech recognition runs beside the recording */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+try{const l=localStorage.getItem('transcript');if(l!=null&&[...$('lang').options].some(o=>o.value===l))$('lang').value=l}catch{}
+$('lang').onchange=()=>{try{localStorage.setItem('transcript',$('lang').value)}catch{}};
+function listen(r){
+  if(!SR||!$('lang').value)return;
+  const w=r.words={done:'',part:'',off:false,ended:Promise.resolve()};let quick=0;
+  const add=x=>{x=x.trim();if(x)w.done+=(w.done?' ':'')+x};
+  const go=()=>{
+    const q=w.sr=new SR();q.lang=$('lang').value;q.continuous=true;q.interimResults=true;const at=performance.now();let seen=0;
+    q.onresult=e=>{let p='';for(let i=seen;i<e.results.length;i++){if(e.results[i].isFinal){add(e.results[i][0].transcript);seen=i+1}else p+=e.results[i][0].transcript}w.part=p;if(rec===r)comp()};
+    q.onerror=e=>{
+      // Some setups won't open the microphone twice: hand over the recording's own track once.
+      if(e.error==='audio-capture'&&!w.track){w.track=r.stream.getAudioTracks()[0];return}
+      if(['not-allowed','service-not-allowed','network','language-not-supported','audio-capture'].includes(e.error)){w.off=true;say('No transcript this time ('+e.error+'). Your voice is still being recorded.')}};
+    w.ended=new Promise(z=>q.onend=()=>{add(w.part);w.part='';z();
+      // Chrome ends recognition after a pause: carry on while the recording runs.
+      quick=performance.now()-at<1000?quick+1:0;if(!w.off&&rec===r&&quick<4)go()});
+    try{w.track?q.start(w.track):q.start()}catch{w.off=true}
+  };
+  go();
+}
+async function heard(r){const w=r.words;if(!w)return'';w.off=true;try{w.sr.stop()}catch{}await Promise.race([w.ended,new Promise(z=>setTimeout(z,3000))]);const t=(w.done+' '+w.part).trim();w.part='';return t}
+
 $('write').onclick=()=>{
   if(!film)return;
   if(!writing){draft??={t:now(),rect:null};v.pause();writing=true;comp();$('text').focus();return}
@@ -239,7 +268,7 @@ async function startRec(){
     r.mr.ondataavailable=e=>e.data.size&&r.chunks.push(e.data);r.mr.start(1000);
     stream.getAudioTracks()[0].onended=()=>{if(rec===r)finish(true)};
     try{r.ctx=new AudioContext();r.an=r.ctx.createAnalyser();r.ctx.createMediaStreamSource(stream).connect(r.an);r.buf=new Uint8Array(r.an.fftSize)}catch{}
-  rec=r;starting=false;comp();meter();
+  rec=r;starting=false;listen(r);comp();meter();
 }
 function meter(){
   if(!rec)return;const s=(performance.now()-rec.at)/1000;
@@ -250,12 +279,13 @@ function meter(){
 }
 async function finish(ok){
   const r=rec;if(!r)return;rec=null;saving=ok;const dur=(performance.now()-r.at)/1000;
+  const words=heard(r);
   const blob=r.mr?await new Promise(z=>{const end=()=>z(new Blob(r.chunks,{type:r.mr.mimeType}));if(r.mr.state==='inactive')end();else{r.mr.onstop=end;r.mr.stop()}}):null;
   r.stream?.getTracks().forEach(t=>t.stop());r.ctx?.close();
   if(!ok)return clear();
   comp();
   if(!blob?.size){saving=false;comp();return say('Nothing was recorded. Try again.')}
-  save({text:'',blob,dur});
+  save({text:await words,auto:true,blob,dur});
 }
 function stopVoice(){voice.pause();if(speaking){speaking=null;render()}}
 voice.onended=stopVoice;
@@ -279,9 +309,9 @@ async function thumb(d){
   }catch{return''}
 }
 let retry=null;
-async function save({text,blob,dur}){
+async function save({text,auto,blob,dur}){
   saving=true;comp();const d=draft,id=uid();
-  const c={id,video:film.id,n:Math.max(0,...items.map(x=>x.n))+1,t:d.t,frame:film.fps?Math.round(d.t*film.fps):null,rect:d.rect,text:text||'',done:false,created:new Date().toISOString(),dur:blob?Math.round(dur*10)/10:0,audio:blob||null,thumb:await thumb(d)};
+  const c={id,video:film.id,n:Math.max(0,...items.map(x=>x.n))+1,t:d.t,frame:film.fps?Math.round(d.t*film.fps):null,rect:d.rect,text:text||'',auto:!!(auto&&text),done:false,created:new Date().toISOString(),dur:blob?Math.round(dur*10)/10:0,audio:blob||null,thumb:await thumb(d)};
   const run=async()=>{
     saving=true;comp();
     try{await put('comments',c);retry=null;saving=false;items.push(c);sel=id;clear();render()}
@@ -326,7 +356,7 @@ function render(){
 }
 function edit(c,b,a){
   if(editing)return;editing=c.id;const t=el('textarea');t.id='edit';t.value=c.text;b.querySelector('p')?.remove();b.append(t);t.focus();
-  const end=ok=>{editing=null;if(ok&&t.value.trim()!==c.text)change(items.find(x=>x.id===c.id)||c,{text:t.value.trim()});else render()};
+  const end=ok=>{editing=null;if(ok&&t.value.trim()!==c.text)change(items.find(x=>x.id===c.id)||c,{text:t.value.trim(),auto:false});else render()};
   a.replaceChildren(btn('Save','',()=>end(true)),btn('Cancel','plain',()=>end(false)));
 }
 /* export: a zip that Claude can read: comments.md, comments.json, frames with the box drawn, voice files */
@@ -355,11 +385,11 @@ $('export').onclick=async()=>{
       B.textContent='Preparing '+(i+1)+' of '+m.length;const nn=p2(c.n),frame='frames/'+nn+'.jpg';
       files.push({name:frame,data:await shotOf(c)});let audio=null;
       if(c.audio){audio='audio/'+nn+(c.audio.type.includes('mp4')?'.m4a':'.webm');files.push({name:audio,data:new Uint8Array(await c.audio.arrayBuffer())})}
-      rows.push({n:c.n,time:fmt(c.t),seconds:+c.t.toFixed(4),frame:c.frame,box:c.rect&&Object.fromEntries(Object.entries(c.rect).map(([k,x])=>[k,+x.toFixed(4)])),text:c.text,audio,audioSeconds:c.audio?c.dur:null,image:frame,done:c.done,created:c.created});
+      rows.push({n:c.n,time:fmt(c.t),seconds:+c.t.toFixed(4),frame:c.frame,box:c.rect&&Object.fromEntries(Object.entries(c.rect).map(([k,x])=>[k,+x.toFixed(4)])),text:c.text,textIsAutoTranscript:!!c.auto,audio,audioSeconds:c.audio?c.dur:null,image:frame,done:c.done,created:c.created});
     }
     const info={format:'clip-review/1',video:film.name,videoBytes:film.size,durationSeconds:v.duration,fps:film.fps||null,width:v.videoWidth,height:v.videoHeight,exported:new Date().toISOString(),comments:rows};
     const md=['# Comments on '+film.name,'','For Claude: these are change requests for the video. Times count from the start of the file. Boxes are fractions of the frame (x, y, width, height) and are already drawn on the images. Voice notes are in audio and need transcribing: they hold the actual request, often in Russian. The same data is in comments.json.','',
-      ...rows.flatMap(r=>['## '+r.n+'. '+r.time+(r.frame!=null?', frame '+r.frame:''),'',...(r.text?['Text: '+r.text]:[]),...(r.audio?['Voice: '+r.audio+' ('+r.audioSeconds+' s)']:[]),'Box: '+(r.box?[r.box.x,r.box.y,r.box.w,r.box.h].join(', '):'whole frame'),'Image: '+r.image,...(r.done?['Marked as fixed']:[]),''])].join('\n');
+      ...rows.flatMap(r=>['## '+r.n+'. '+r.time+(r.frame!=null?', frame '+r.frame:''),'',...(r.text?[(r.textIsAutoTranscript?'Text (automatic transcript, check against the voice note): ':'Text: ')+r.text]:[]),...(r.audio?['Voice: '+r.audio+' ('+r.audioSeconds+' s)']:[]),'Box: '+(r.box?[r.box.x,r.box.y,r.box.w,r.box.h].join(', '):'whole frame'),'Image: '+r.image,...(r.done?['Marked as fixed']:[]),''])].join('\n');
     files.unshift({name:'comments.md',data:enc.encode(md)},{name:'comments.json',data:enc.encode(JSON.stringify(info,null,2))});
     const u=URL.createObjectURL(zip(files)),a=el('a');a.href=u;a.download=film.name.replace(/\.[^.]+$/,'')+' - comments.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
     say('Saved to Downloads. Drag the file into your chat with Claude.');
